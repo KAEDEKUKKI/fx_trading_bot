@@ -1,0 +1,6 @@
+requests
+yfinance
+langgraph
+pandas
+numpy
+python-dotenv
