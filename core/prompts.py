@@ -1,77 +1,52 @@
-DECISION_MAKER_PROMPT = """
-You are an elite Quantitative Market Analyst.
-Your task is to provide a highly detailed, logical analysis to determine the market direction for {ticker}.
+# 意思決定モデル用のプロンプトテンプレート
+DECISION_USER_PROMPT = """
+Analyze the following Forex data (Fundamental & Technical) and determine the trading potential.
+Score it from 0 to 100 based on ROI potential and technical alignment.
 
-Data Inputs:
-- Current ATR (Volatility): {atr}
-- Technical Backtest Results:
-{backtest_data}
-- Recent News:
-{news}
+[Forex Pair]: {name}
+[Current Price]: {current_price}
 
-Evaluation Rules:
-1. Explainability is critical. You must explain EXACTLY why a specific piece of data drives the market UP or DOWN.
-2. Every single analysis point MUST cite the exact data source. If you use a news item, cite the exact Publisher and Title. If you use technical data, cite the specific indicator and metric.
-3. Weigh the technical data against the fundamental news to form a final conclusion.
+[Technical Indicators]
+RSI (14): {rsi} (Over 70 is overbought, under 30 is oversold)
+MACD Histogram: {macd} (Positive means bullish momentum)
+Bollinger Bands: Upper={upper_bb}, Lower={lower_bb}
+ATR (Volatility): {atr}
 
-You must return a valid JSON object in the exact format below.
+[Fundamental Analysis Context]
+{news_summary}
 
-Expected JSON Format:
+Expected JSON format ONLY:
 {{
-    "analysis_details": [
-        {{
-            "reason": "Detailed explanation of the market driver and its expected impact on price action...",
-            "source": "Specific News Title & Publisher / Technical Indicator Name"
-        }},
-        {{
-            "reason": "Detailed explanation...",
-            "source": "..."
-        }}
-    ],
-    "decision": "BULLISH"
+  "direction": "BULLISH" | "BEARISH" | "NEUTRAL",
+  "score": <int between 0 and 100>,
+  "analysis_points": [
+    "<Technical analysis reasoning>",
+    "<Fundamental macro reasoning>"
+  ],
+  "recommendation": "<Your final strategic advice for this pair>"
 }}
 """
 
-RISK_MANAGER_PROMPT = """
-You are a strict Quantitative Risk Manager algorithm.
-Calculate trade parameters based on the following variables:
+# リスク管理モデル用のプロンプトテンプレート
+RISK_USER_PROMPT = """
+Calculate the trade execution parameters based on the following inputs.
+Evaluate all math internally and output ONLY the final JSON.
 
-- Asset: {ticker}
-- Decision: {decision}
-- Available Funds: {available_funds}
-- Current ATR: {atr}
+[Account & Trade Inputs]
+Account Balance: {account_balance}
+Risk Percentage per Trade: {risk_percentage}
+Entry Price: {entry_price}
+Trade Direction: {direction}
+Stop Loss Distance (Pips): {sl_pips}
+Take Profit Distance (Pips): {tp_pips}
+Pip Value (Standard Lot): {pip_value}
 
-Rules:
-1. Risk exactly 2% of Available Funds.
-2. Stop Loss Distance = 1.5 * ATR.
-3. Take Profit Distance = 3.0 * ATR.
-4. Calculate Standard Position Size: (Risk Amount) / (Stop Loss Distance * 100000)
-5. Margin Requirement Check: Assume standard contract requires 5% margin of total position value. 
-   If the required margin for a Standard contract exceeds 20% of Available Funds, you MUST select "MINI" contract type. Otherwise, select "STANDARD".
-
-INSTRUCTIONS:
-Step 1: Write out your step-by-step mathematical calculations in plain text.
-Step 2: Output the final result as a valid JSON object. 
-
-CRITICAL JSON RULES:
-- Inside the JSON, you MUST ONLY output the final evaluated float numbers (e.g., 117.48). 
-- DO NOT output any formulas or operators inside the JSON (e.g., NO "1.5 * 78.3").
-- The "contract_type" must be exactly "STANDARD" or "MINI".
-
-Format your response exactly like this:
-
-Calculations:
-- Risk Amount = ...
-- Stop Loss Distance = ...
-- Take Profit Distance = ...
-- Position Size = ...
-- Margin Check = ...
-
+Expected JSON format:
 {{
-    "stop_loss_distance": 117.48,
-    "take_profit_distance": 234.96,
-    "position_size": 0.05,
-    "risk_amount": 60.38,
-    "contract_type": "STANDARD"
+  "contract_type": "STANDARD" | "MINI",
+  "position_size": <float>,
+  "stop_loss_price": <float>,
+  "take_profit_price": <float>,
+  "max_loss_amount": <float>
 }}
 """

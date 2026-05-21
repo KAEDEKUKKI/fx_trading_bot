@@ -1,35 +1,42 @@
+import config
+from core.ig_client import IGClient
 from workflow.graph import build_workflow
 
 def main():
-    print("=== 量化自動取引システムを起動します ===")
-    
+    print("[システム] FX自動取引システムを起動します。")
+
+    # IG クライアントの初期化とログイン（OAuth 2.0）
+    ig_client = IGClient(
+        api_key=config.IG_API_KEY,
+        identifier=config.IG_IDENTIFIER,
+        password=config.IG_PASSWORD,
+        api_url=config.IG_API_URL
+    )
+
+    if not ig_client.login():
+        print("[エラー] システムを終了します。")
+        return
+
     # ワークフローの構築
-    app = build_workflow()
-    
-    # 初期状態の定義（実行中に各ノードで上書きされます）
+    app = build_workflow(ig_client)
+
+    # 初期状態の設定
     initial_state = {
-        "current_equity": 0.0,
-        "available_funds": 0.0,
-        "current_roi": 0.0,
-        "target_ticker": "",
-        "standard_epic": "",
-        "mini_epic": "",
-        "asset_atr": 0.0,
-        "news_data": "",
-        "analysis_points": [],
-        "decision": "",
-        "trade_params": {},
-        "execution_status": ""
+        "market_data": None,
+        "decision_data": None,
+        "risk_data": None,
+        "trade_result": None,
+        "deal_reference": None
     }
-    
-    # グラフの実行
+
+    # ワークフローの実行
+    print("[システム] 取引ワークフローを開始します...")
     final_state = app.invoke(initial_state)
-    
-    print("\n=== システム実行完了 ===")
-    print(f"対象銘柄: {final_state.get('target_ticker')}")
-    print(f"最終決定: {final_state.get('decision')}")
-    print(f"実行ステータス: {final_state.get('execution_status')}")
-    print("========================================")
+
+    print("[システム] ワークフロー完了。最終状態:")
+    print(f"  結果: {final_state.get('trade_result')}")
+    if final_state.get('deal_reference'):
+        print(f"  参照番号: {final_state.get('deal_reference')}")
 
 if __name__ == "__main__":
     main()
